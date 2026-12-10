@@ -27,7 +27,7 @@ integrity, query optimization and full-stack development.
 
 - 30 relational business tables
 - 7 database views
-- 5 version-controlled schema migrations
+- 6 version-controlled schema migrations
 - Primary and foreign key constraints
 - Recursive category relationships
 - Database functions and triggers
@@ -40,7 +40,7 @@ integrity, query optimization and full-stack development.
 
 ## Verified Testing Results
 
-- 34 database integration tests passed
+- 35 database integration tests passed
 - 2 concurrent transaction tests passed
 - 7 integrity checks with zero violations
 - 6 query performance experiments completed
@@ -77,7 +77,7 @@ All benchmark data is synthetic.
 Financial reporting baseline: 23.471 ms.
 
 Results represent controlled PostgreSQL experiments.
-Candidate indexes are not yet permanently installed.
+Three benchmark-validated indexes are permanently installed through Migration 006.
 
 ## Development Progress
 
@@ -89,7 +89,7 @@ Candidate indexes are not yet permanently installed.
 - [x] Concurrency testing
 - [x] Benchmark dataset generation
 - [x] Index performance experiments
-- [ ] Permanent index optimization
+- [x] Permanent index optimization
 - [ ] Coupon checkout integration
 - [ ] Database security hardening
 - [ ] Backup and recovery
@@ -105,3 +105,4 @@ Thubelihle Bruno Maseko
 Computer Science and Information Engineering
 
 National Dong Hwa University, Taiwan
+
