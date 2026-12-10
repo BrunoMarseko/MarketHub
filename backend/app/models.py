@@ -126,3 +126,8 @@ notifications=Table('notifications',metadata,ident('notification_id'),fk('user_i
 Index('ix_wishlists_product',wishlists.c.product_id)
 Index('ix_coupon_redemptions_coupon',coupon_redemptions.c.coupon_id)
 Index('ix_notifications_unread',notifications.c.user_id,notifications.c.created_at,postgresql_where=notifications.c.read_at.is_(None))
+
+# Migration 006: measured candidate indexes.
+Index("ix_products_name", products.c.name)
+Index("ix_seller_orders_store_time_cover", seller_orders.c.store_id, seller_orders.c.created_at.desc(), postgresql_include=["seller_order_id", "total_amount"])
+Index("ix_product_variants_attributes_gin", product_variants.c.attributes, postgresql_using="gin", postgresql_ops={"attributes": "jsonb_path_ops"})

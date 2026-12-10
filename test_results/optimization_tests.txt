@@ -1,0 +1,44 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Projects\MarketHub\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Projects\MarketHub\backend
+plugins: anyio-4.16.0
+collecting ... collected 35 items
+
+tests/test_additional.py::test_additional_tables PASSED                  [  2%]
+tests/test_additional.py::test_wishlist_unique PASSED                    [  5%]
+tests/test_additional.py::test_review_requires_delivery PASSED           [  8%]
+tests/test_additional.py::test_coupon_constraints PASSED                 [ 11%]
+tests/test_additional.py::test_coupon_wrong_store PASSED                 [ 14%]
+tests/test_additional.py::test_notifications PASSED                      [ 17%]
+tests/test_additional.py::test_revenue_after_refund PASSED               [ 20%]
+tests/test_catalogue.py::test_catalogue_tables PASSED                    [ 22%]
+tests/test_catalogue.py::test_category_seed PASSED                       [ 25%]
+tests/test_catalogue.py::test_category_cycle PASSED                      [ 28%]
+tests/test_catalogue.py::test_variant_and_initial_inventory PASSED       [ 31%]
+tests/test_catalogue.py::test_duplicate_sku PASSED                       [ 34%]
+tests/test_catalogue.py::test_invalid_price PASSED                       [ 37%]
+tests/test_catalogue.py::test_stock_and_reconciliation PASSED            [ 40%]
+tests/test_catalogue.py::test_oversell_rollback PASSED                   [ 42%]
+tests/test_catalogue.py::test_invalid_movement_rollback PASSED           [ 45%]
+tests/test_catalogue.py::test_image_position PASSED                      [ 48%]
+tests/test_checkout.py::test_checkout_tables PASSED                      [ 51%]
+tests/test_checkout.py::test_multivendor_checkout PASSED                 [ 54%]
+tests/test_checkout.py::test_idempotency PASSED                          [ 57%]
+tests/test_checkout.py::test_payment_failure PASSED                      [ 60%]
+tests/test_checkout.py::test_insufficient_stock PASSED                   [ 62%]
+tests/test_checkout.py::test_historical_price PASSED                     [ 65%]
+tests/test_foundation.py::test_tables PASSED                             [ 68%]
+tests/test_foundation.py::test_seed PASSED                               [ 71%]
+tests/test_foundation.py::test_invalid_rate PASSED                       [ 74%]
+tests/test_foundation.py::test_user_and_default_address PASSED           [ 77%]
+tests/test_fulfillment.py::test_fulfillment_tables PASSED                [ 80%]
+tests/test_fulfillment.py::test_cancel_and_restore PASSED                [ 82%]
+tests/test_fulfillment.py::test_unauthorized_transition PASSED           [ 85%]
+tests/test_fulfillment.py::test_lifecycle PASSED                         [ 88%]
+tests/test_fulfillment.py::test_direct_invalid_transition PASSED         [ 91%]
+tests/test_fulfillment.py::test_refund_cap PASSED                        [ 94%]
+tests/test_fulfillment.py::test_session_hash_constraint PASSED           [ 97%]
+tests/test_indexes.py::test_optimized_index_definitions PASSED           [100%]
+
+============================= 35 passed in 1.39s ==============================
