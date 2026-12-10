@@ -1,0 +1,40 @@
+BEGIN
+ version_num  
+--------------
+ 0006_indexes
+(1 row)
+
+ business_tables 
+-----------------
+              30
+(1 row)
+
+ views 
+-------
+     7
+(1 row)
+
+  current_user  | rolsuper | rolcreatedb | rolcreaterole 
+----------------+----------+-------------+---------------
+ markethub_user | t        | t           | t
+(1 row)
+
+          check_name           | violations 
+-------------------------------+------------
+ inventory mismatch            |          0
+ missing inventory             |          0
+ order total mismatch          |          0
+ seller subtotal mismatch      |          0
+ payment mismatch              |          0
+ refund exceeds payment        |          0
+ cancelled without full refund |          0
+(7 rows)
+
+  entity  | count 
+----------+-------
+ orders   |    10
+ variants |    10
+ payments |    10
+(3 rows)
+
+COMMIT
