@@ -1,0 +1,12 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Projects\MarketHub\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Projects\MarketHub\backend
+plugins: anyio-4.16.0
+collecting ... collected 3 items
+
+hardening/test_concurrency.py::test_two_buyers_last_unit PASSED          [ 33%]
+hardening/test_concurrency.py::test_simultaneous_same_key PASSED         [ 66%]
+hardening/test_coupon_concurrency.py::test_last_coupon_redemption PASSED [100%]
+
+============================== 3 passed in 0.45s ==============================

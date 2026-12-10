@@ -1,12 +1,21 @@
-﻿"""Local simulated checkout. Caller must authenticate customer before invoking."""
+"""Local simulated checkout. Caller must authenticate customer before invoking."""
 import hashlib, json, uuid
 from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy import text
 
 class CheckoutError(ValueError): pass
 
-def checkout(engine, user_id, address_id, currency, key, simulate_success=True):
-    key=uuid.UUID(str(key)); signature=hashlib.sha256(json.dumps([address_id,currency,simulate_success]).encode()).hexdigest()
+def checkout(engine, user_id, address_id, currency, key, simulate_success=True, *, coupons=None):
+    # Map store IDs to coupon codes; preserve historical hashes for no-coupon calls.
+    if coupons is None: coupons={}
+    if not isinstance(coupons,dict): raise CheckoutError('Coupons must map store IDs to codes')
+    selected={}
+    for sid,code in coupons.items():
+        if type(sid) is not int or sid<=0 or not isinstance(code,str) or not code.strip(): raise CheckoutError('Invalid coupon selection')
+        selected[sid]=code.strip().upper()
+    payload=[address_id,currency,simulate_success]
+    if selected: payload.append(sorted(selected.items()))
+    key=uuid.UUID(str(key)); signature=hashlib.sha256(json.dumps(payload).encode()).hexdigest()
     def query(connection,sql,**params): return connection.execute(text(sql),params)
     with engine.begin() as c:
         query(c,"INSERT INTO checkout_requests(user_id,idempotency_key,request_hash) VALUES (:u,:k,:h) ON CONFLICT(user_id,idempotency_key) DO NOTHING",u=user_id,k=key,h=signature)
@@ -41,10 +50,29 @@ def checkout(engine, user_id, address_id, currency, key, simulate_success=True):
                     fxid,rate=fx
                 g=groups[r['store_id']]={'source':r['currency_code'],'rate':rate,'fxid':fxid,'commission':r['commission_rate'],'items':[],'subtotal':Decimal(0)}
             price=rounded(r['price']*g['rate']); line=price*r['quantity']; g['items'].append((r,price,line)); g['subtotal']+=line
-        total=sum(g['subtotal'] for g in groups.values())
-        oid=query(c,"INSERT INTO orders(order_number,customer_id,checkout_request_id,currency_code,subtotal,total_amount,delivery_address) VALUES (:n,:u,:r,:x,:t,:t,CAST(:a AS jsonb)) RETURNING order_id",n='MH-'+uuid.uuid4().hex,u=user_id,r=rid,x=currency,t=total,a=json.dumps(addr)).scalar_one()
+        if not selected.keys() <= groups.keys(): raise CheckoutError('Coupon store not in cart')
+        # Locks are acquired in store-ID order; database trigger independently checks redemption.
+        for sid,g in sorted(groups.items()):
+            g['discount']=Decimal(0)
+            if sid not in selected: continue
+            if g['source']!=currency: raise CheckoutError('Coupon requires seller currency')
+            cp=query(c,"SELECT *, (is_active AND now()>=starts_at AND now()<ends_at) AS eligible FROM coupons WHERE store_id=:s AND code=:code FOR UPDATE",s=sid,code=selected[sid]).mappings().one_or_none()
+            if cp is None or not cp['eligible'] or g['subtotal']<cp['minimum_amount']: raise CheckoutError('Coupon not eligible')
+            used,user_used=query(c,"SELECT count(*),count(*) FILTER (WHERE o.customer_id=:u) FROM coupon_redemptions cr JOIN seller_orders so USING(seller_order_id) JOIN orders o USING(order_id) WHERE cr.coupon_id=:id",u=user_id,id=cp['coupon_id']).one()
+            if (cp['usage_limit'] is not None and used>=cp['usage_limit']) or user_used>=cp['per_user_limit']: raise CheckoutError('Coupon usage limit reached')
+            raw=cp['discount_value'] if cp['discount_type']=='fixed' else g['subtotal']*cp['discount_value']/100
+            g['discount']=rounded(min(raw,g['subtotal'],cp['maximum_discount'] if cp['maximum_discount'] is not None else g['subtotal']))
+            if g['discount']<=0: raise CheckoutError('Coupon discount rounds to zero')
+            g['coupon_id']=cp['coupon_id']
+        subtotal=sum(g['subtotal'] for g in groups.values())
+        discount=sum(g['discount'] for g in groups.values())
+        total=subtotal-discount
+        oid=query(c,"INSERT INTO orders(order_number,customer_id,checkout_request_id,currency_code,subtotal,discount_amount,total_amount,delivery_address) VALUES (:n,:u,:r,:x,:sub,:d,:t,CAST(:a AS jsonb)) RETURNING order_id",n='MH-'+uuid.uuid4().hex,u=user_id,r=rid,x=currency,sub=subtotal,d=discount,t=total,a=json.dumps(addr)).scalar_one()
         for sid,g in groups.items():
-            so=query(c,"INSERT INTO seller_orders(order_id,store_id,source_currency,exchange_rate_id,exchange_rate_snapshot,subtotal,total_amount,commission_rate,commission_amount) VALUES (:o,:s,:src,:fx,:rate,:t,:t,:cr,:ca) RETURNING seller_order_id",o=oid,s=sid,src=g['source'],fx=g['fxid'],rate=g['rate'],t=g['subtotal'],cr=g['commission'],ca=rounded(g['subtotal']*g['commission'])).scalar_one()
+            net=g['subtotal']-g['discount']
+            so=query(c,"INSERT INTO seller_orders(order_id,store_id,source_currency,exchange_rate_id,exchange_rate_snapshot,subtotal,discount_amount,total_amount,commission_rate,commission_amount) VALUES (:o,:s,:src,:fx,:rate,:sub,:d,:t,:cr,:ca) RETURNING seller_order_id",o=oid,s=sid,src=g['source'],fx=g['fxid'],rate=g['rate'],sub=g['subtotal'],d=g['discount'],t=net,cr=g['commission'],ca=rounded(net*g['commission'])).scalar_one()
+            if 'coupon_id' in g:
+                query(c,"INSERT INTO coupon_redemptions(coupon_id,seller_order_id,discount_amount) VALUES (:id,:s,:d)",id=g['coupon_id'],s=so,d=g['discount'])
             for r,price,line in g['items']:
                 item=query(c,"INSERT INTO order_items(seller_order_id,variant_id,product_name_snapshot,sku_snapshot,variant_snapshot,quantity,source_unit_price,unit_price,line_total) VALUES (:s,:v,:n,:sku,CAST(:a AS jsonb),:q,:p,:up,:l) RETURNING order_item_id",s=so,v=r['variant_id'],n=r['name'],sku=r['sku'],a=json.dumps(r['attributes']),q=r['quantity'],p=r['price'],up=price,l=line).scalar_one()
                 query(c,"SELECT adjust_inventory(:v,:d,'sale',:u,:reason)",v=r['variant_id'],d=-r['quantity'],u=user_id,reason='checkout:'+str(item))
@@ -53,4 +81,3 @@ def checkout(engine, user_id, address_id, currency, key, simulate_success=True):
         query(c,'DELETE FROM cart_items WHERE cart_id=:c',c=cart)
         query(c,"UPDATE checkout_requests SET status='succeeded',completed_at=now() WHERE checkout_request_id=:r",r=rid)
         return oid
-
