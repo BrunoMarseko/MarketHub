@@ -1,0 +1,11 @@
+BEGIN
+          check_name          | violations 
+------------------------------+------------
+ coupon global limit exceeded |          0
+ coupon store mismatch        |          0
+ seller discount mismatch     |          0
+ coupon user limit exceeded   |          0
+ order discount mismatch      |          0
+(5 rows)
+
+COMMIT
