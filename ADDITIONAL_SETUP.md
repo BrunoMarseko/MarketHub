@@ -1,0 +1,4 @@
+# Migration 005
+Extract into the existing MarketHub root. Only models.py is replaced; checkout.py and fulfillment.py remain untouched. Run Alembic upgrade head and the complete pytest suite. SQL snapshot is for inspection, not separate execution.
+
+Five tables and four reporting views. Review identity is derived from order_item -> seller_order -> order -> customer; application authorization remains necessary. Coupon redemption guard restricts same-currency paid seller orders and checks the recorded discount, validity and usage limits. Checkout does not apply coupons yet: successful redemption integration and concurrent limit tests remain pending. Notification delivery and API permissions remain pending. Revenue views group by order currency, subtract recorded refunds, and reverse commission on refunded orders (current full-cancellation policy); daily reporting uses UTC order date, not refund date. No live database was available for package validation.

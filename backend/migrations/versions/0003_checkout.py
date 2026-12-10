@@ -1,0 +1,138 @@
+from sqlalchemy import (MetaData, Table, Column, BigInteger, SmallInteger, String, Text, Boolean, Numeric, DateTime, Identity, ForeignKey, CheckConstraint, UniqueConstraint, Index, text, func)
+
+metadata = MetaData(naming_convention={"ix":"ix_%(table_name)s_%(column_0_name)s", "uq":"uq_%(table_name)s_%(column_0_name)s", "ck":"ck_%(table_name)s_%(constraint_name)s", "fk":"fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s", "pk":"pk_%(table_name)s"})
+
+def ident(name, typ=BigInteger):
+    return Column(name, typ, Identity(), primary_key=True)
+
+def col(name, typ, *args, **kw):
+    kw.setdefault('nullable', False)
+    return Column(name, typ, *args, **kw)
+
+def fk(name, target, typ=BigInteger, **kw):
+    return col(name, typ, ForeignKey(target, ondelete='RESTRICT'), **kw)
+
+def ts(name):
+    return col(name, DateTime(timezone=True), server_default=func.now())
+
+def ck(name, expr):
+    return CheckConstraint(expr, name=name)
+
+currencies = Table('currencies', metadata,
+    Column('currency_code', String(3), primary_key=True), col('currency_name', String(100)), col('symbol', String(10)),
+    col('decimal_places', SmallInteger), col('is_active', Boolean, server_default=text('true')),
+    ck('code', "currency_code ~ '^[A-Z]{3}$'"), ck('decimal_places', 'decimal_places BETWEEN 0 AND 4'))
+users = Table('users', metadata,
+    ident('user_id'), col('email', String(254), unique=True), col('password_hash', Text), col('full_name', String(150)),
+    col('phone_number', String(30), nullable=True), col('preferred_language', String(10), server_default='en'),
+    fk('preferred_currency','currencies.currency_code',String(3)), col('status', String(20), server_default='active'), ts('created_at'), ts('updated_at'),
+    ck('email_normalized', "email = lower(btrim(email)) AND email <> ''"), ck('language', "preferred_language IN ('en','zh-TW')"), ck('status', "status IN ('active','suspended','disabled')"))
+roles = Table('roles', metadata, ident('role_id', SmallInteger), col('role_name', String(30), unique=True), col('description', Text, nullable=True))
+user_roles = Table('user_roles', metadata, fk('user_id','users.user_id',primary_key=True), fk('role_id','roles.role_id',SmallInteger,primary_key=True), ts('assigned_at'))
+stores = Table('stores', metadata,
+    ident('store_id'), fk('owner_id','users.user_id'), col('store_name', String(150)), col('slug', String(180), unique=True),
+    col('description', Text, nullable=True), col('logo_url', Text, nullable=True), fk('currency_code','currencies.currency_code',String(3)),
+    col('commission_rate', Numeric(5,4), server_default=text('0.05')), col('approval_status', String(20), server_default='pending'), ts('created_at'), ts('updated_at'),
+    ck('commission', 'commission_rate BETWEEN 0 AND 1'), ck('approval', "approval_status IN ('pending','approved','rejected','suspended')"))
+addresses = Table('addresses', metadata,
+    ident('address_id'), fk('user_id','users.user_id'), col('recipient_name', String(150)), col('phone_number', String(30)),
+    col('country_code', String(2)), col('region', String(100)), col('city', String(100)), col('district', String(100), nullable=True),
+    col('address_line', Text), col('postal_code', String(20), nullable=True), col('is_default', Boolean, server_default=text('false')),
+    ck('country_code', "country_code ~ '^[A-Z]{2}$'"))
+Index('uq_addresses_default_user', addresses.c.user_id, unique=True, postgresql_where=addresses.c.is_default)
+exchange_rates = Table('exchange_rates', metadata,
+    ident('exchange_rate_id'), fk('source_currency','currencies.currency_code',String(3)), fk('target_currency','currencies.currency_code',String(3)),
+    col('rate', Numeric(24,12)), col('effective_at', DateTime(timezone=True)), col('rate_source', String(100)), ts('created_at'),
+    UniqueConstraint('source_currency','target_currency','effective_at',name='uq_exchange_rates_pair_time'),
+    ck('positive_rate', "rate > 0 AND rate <> 'NaN'::numeric"), ck('distinct_currencies', 'source_currency <> target_currency'))
+Index('ix_stores_owner_id', stores.c.owner_id)
+Index('ix_addresses_user_id', addresses.c.user_id)
+Index('ix_user_roles_role_id', user_roles.c.role_id)
+from sqlalchemy import Integer
+from sqlalchemy.dialects.postgresql import JSONB
+
+categories = Table('categories', metadata,
+    ident('category_id'), fk('parent_id','categories.category_id',nullable=True),
+    col('name_en',String(100)), col('name_zh_tw',String(100)), col('slug',String(150),unique=True),
+    col('is_active',Boolean,server_default=text('true')), ck('not_self','parent_id <> category_id'))
+products = Table('products', metadata,
+    ident('product_id'), fk('store_id','stores.store_id'), fk('category_id','categories.category_id'),
+    col('name',String(200)), col('description',Text), col('name_zh_tw',String(200),nullable=True),
+    col('description_zh_tw',Text,nullable=True), col('brand',String(100),nullable=True),
+    col('status',String(20),server_default='draft'), ts('created_at'), ts('updated_at'),
+    ck('status',"status IN ('draft','active','archived','suspended')"))
+product_variants = Table('product_variants', metadata,
+    ident('variant_id'), fk('product_id','products.product_id'), col('sku',String(100),unique=True),
+    col('variant_name',String(150)), col('attributes',JSONB,server_default=text("'{}'::jsonb")),
+    col('price',Numeric(20,4)), col('is_active',Boolean,server_default=text('true')), ts('created_at'), ts('updated_at'),
+    ck('price',"price > 0 AND price <> 'NaN'::numeric"), ck('attributes',"jsonb_typeof(attributes) = 'object'"))
+product_images = Table('product_images', metadata,
+    ident('image_id'), fk('product_id','products.product_id'), col('image_url',Text),
+    col('alt_text',String(200),nullable=True), col('display_order',Integer),
+    ck('display_order','display_order >= 0'), UniqueConstraint('product_id','display_order',name='uq_product_images_position'))
+inventory = Table('inventory', metadata,
+    fk('variant_id','product_variants.variant_id',primary_key=True), col('quantity',Integer,server_default=text('0')),
+    col('low_stock_threshold',Integer,server_default=text('5')), ts('updated_at'),
+    ck('quantity','quantity >= 0'), ck('threshold','low_stock_threshold >= 0'))
+inventory_movements = Table('inventory_movements', metadata,
+    ident('movement_id'), fk('variant_id','product_variants.variant_id'),
+    fk('changed_by','users.user_id',nullable=True), col('movement_type',String(30)),
+    col('quantity_change',Integer), col('quantity_before',Integer), col('quantity_after',Integer),
+    col('reason',Text,nullable=True), ts('created_at'),
+    ck('type',"movement_type IN ('restock','sale','cancellation','adjustment')"),
+    ck('balance','quantity_before >= 0 AND quantity_after >= 0 AND quantity_change <> 0 AND quantity_after::bigint = quantity_before::bigint + quantity_change'),
+    ck('direction',"(movement_type IN ('restock','cancellation') AND quantity_change > 0) OR (movement_type = 'sale' AND quantity_change < 0) OR movement_type = 'adjustment'"))
+Index('ix_categories_parent_id',categories.c.parent_id)
+Index('ix_products_category_status',products.c.category_id,products.c.status)
+Index('ix_products_store_status',products.c.store_id,products.c.status)
+Index('ix_product_variants_product_price',product_variants.c.product_id,product_variants.c.price)
+Index('ix_inventory_movements_variant_time',inventory_movements.c.variant_id,inventory_movements.c.created_at)
+from sqlalchemy import ForeignKeyConstraint
+from sqlalchemy.dialects.postgresql import UUID
+
+def money(name):
+    return col(name,Numeric(20,4),server_default=text('0'))
+def amounts():
+    return [money(n) for n in ('subtotal','discount_amount','shipping_fee','total_amount')]
+def total_checks():
+    return [ck('amounts',"subtotal >= 0 AND discount_amount BETWEEN 0 AND subtotal AND shipping_fee >= 0 AND total_amount = subtotal-discount_amount+shipping_fee AND total_amount <> 'NaN'::numeric")]
+carts=Table('carts',metadata,ident('cart_id'),fk('user_id','users.user_id',unique=True),ts('created_at'),ts('updated_at'))
+cart_items=Table('cart_items',metadata,ident('cart_item_id'),col('cart_id',BigInteger,ForeignKey('carts.cart_id',ondelete='CASCADE')),fk('variant_id','product_variants.variant_id'),col('quantity',Integer),ts('added_at'),UniqueConstraint('cart_id','variant_id'),ck('quantity','quantity>0'))
+checkout_requests=Table('checkout_requests',metadata,ident('checkout_request_id'),fk('user_id','users.user_id'),col('idempotency_key',UUID(as_uuid=True)),col('request_hash',String(64)),col('status',String(20),server_default='pending'),col('error_code',String(50),nullable=True),ts('created_at'),col('completed_at',DateTime(timezone=True),nullable=True),UniqueConstraint('user_id','idempotency_key'),UniqueConstraint('checkout_request_id','user_id'),ck('status',"status IN ('pending','succeeded','failed')"))
+orders=Table('orders',metadata,ident('order_id'),col('order_number',String(40),unique=True),fk('customer_id','users.user_id'),col('checkout_request_id',BigInteger,unique=True),fk('currency_code','currencies.currency_code',String(3)),*amounts(),col('delivery_address',JSONB),ts('created_at'),ForeignKeyConstraint(['checkout_request_id','customer_id'],['checkout_requests.checkout_request_id','checkout_requests.user_id']),*total_checks(),ck('address',"jsonb_typeof(delivery_address)='object'"))
+seller_orders=Table('seller_orders',metadata,ident('seller_order_id'),fk('order_id','orders.order_id'),fk('store_id','stores.store_id'),fk('source_currency','currencies.currency_code',String(3)),fk('exchange_rate_id','exchange_rates.exchange_rate_id',nullable=True),col('exchange_rate_snapshot',Numeric(24,12)),*amounts(),col('commission_rate',Numeric(5,4)),money('commission_amount'),col('status',String(20),server_default='paid'),ts('created_at'),ts('updated_at'),UniqueConstraint('order_id','store_id'),UniqueConstraint('seller_order_id','order_id'),*total_checks(),ck('rate',"exchange_rate_snapshot>0 AND exchange_rate_snapshot<>'NaN'::numeric"),ck('commission','commission_rate BETWEEN 0 AND 1 AND commission_amount BETWEEN 0 AND subtotal-discount_amount'),ck('status',"status IN ('paid','processing','packed','shipped','delivered','completed','cancelled')"))
+order_items=Table('order_items',metadata,ident('order_item_id'),fk('seller_order_id','seller_orders.seller_order_id'),fk('variant_id','product_variants.variant_id'),col('product_name_snapshot',String(200)),col('sku_snapshot',String(100)),col('variant_snapshot',JSONB),col('quantity',Integer),col('source_unit_price',Numeric(20,4)),col('unit_price',Numeric(20,4)),col('line_total',Numeric(20,4)),UniqueConstraint('seller_order_id','variant_id'),UniqueConstraint('order_item_id','variant_id'),ck('amount',"quantity>0 AND source_unit_price>0 AND source_unit_price<>'NaN'::numeric AND unit_price>=0 AND unit_price<>'NaN'::numeric AND line_total=quantity*unit_price"))
+payments=Table('payments',metadata,ident('payment_id'),fk('order_id','orders.order_id',unique=True),col('payment_reference',String(100),unique=True),money('amount'),col('payment_method',String(30),server_default='simulated'),col('status',String(20),server_default='succeeded'),ts('paid_at'),UniqueConstraint('payment_id','order_id'),ck('payment',"amount>=0 AND amount<>'NaN'::numeric AND payment_method='simulated' AND status='succeeded'"))
+refunds=Table('refunds',metadata,ident('refund_id'),col('payment_id',BigInteger),col('seller_order_id',BigInteger,unique=True),col('order_id',BigInteger),col('refund_reference',String(100),unique=True),col('amount',Numeric(20,4)),col('reason',Text),col('status',String(20),server_default='succeeded'),ts('created_at'),ts('completed_at'),ForeignKeyConstraint(['payment_id','order_id'],['payments.payment_id','payments.order_id']),ForeignKeyConstraint(['seller_order_id','order_id'],['seller_orders.seller_order_id','seller_orders.order_id']),ck('refund',"amount>=0 AND amount<>'NaN'::numeric AND status='succeeded'"))
+inventory_movements.append_column(col('order_item_id',BigInteger,nullable=True))
+movement_fk=ForeignKeyConstraint(['order_item_id','variant_id'],['order_items.order_item_id','order_items.variant_id'],name='fk_movements_order_variant')
+inventory_movements.append_constraint(movement_fk)
+movement_idx=Index('uq_movements_order_type',inventory_movements.c.order_item_id,inventory_movements.c.movement_type,unique=True,postgresql_where=text("order_item_id IS NOT NULL AND movement_type IN ('sale','cancellation')"))
+Index('ix_orders_customer_time',orders.c.customer_id,orders.c.created_at)
+Index('ix_seller_orders_store_status',seller_orders.c.store_id,seller_orders.c.status)
+Index('ix_order_items_variant',order_items.c.variant_id)
+
+from alembic import op
+revision='0003_checkout'
+down_revision='0002_catalogue'
+branch_labels=None
+depends_on=None
+new_tables=[carts,cart_items,checkout_requests,orders,seller_orders,order_items,payments,refunds]
+
+def upgrade():
+    metadata.create_all(op.get_bind(),tables=new_tables,checkfirst=False)
+    op.execute('ALTER TABLE inventory_movements ADD COLUMN order_item_id BIGINT')
+    op.execute('ALTER TABLE inventory_movements ADD CONSTRAINT fk_movements_order_variant FOREIGN KEY(order_item_id,variant_id) REFERENCES order_items(order_item_id,variant_id)')
+    op.execute("CREATE UNIQUE INDEX uq_movements_order_type ON inventory_movements(order_item_id,movement_type) WHERE order_item_id IS NOT NULL AND movement_type IN ('sale','cancellation')")
+    for table in ('carts','seller_orders'):
+        op.execute(f'CREATE TRIGGER touch_updated_at BEFORE UPDATE ON {table} FOR EACH ROW EXECUTE FUNCTION mh_touch_updated_at()')
+    op.execute("""CREATE FUNCTION mh_order_item_guard() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM product_variants v JOIN products p USING(product_id) JOIN seller_orders s ON s.store_id=p.store_id WHERE v.variant_id=NEW.variant_id AND s.seller_order_id=NEW.seller_order_id) THEN RAISE EXCEPTION 'Wrong seller' USING ERRCODE='23514'; END IF; RETURN NEW; END; $$""")
+    op.execute('CREATE TRIGGER order_item_guard BEFORE INSERT OR UPDATE ON order_items FOR EACH ROW EXECUTE FUNCTION mh_order_item_guard()')
+
+def downgrade():
+    op.execute('DROP TRIGGER order_item_guard ON order_items')
+    op.execute('DROP FUNCTION mh_order_item_guard()')
+    op.execute('DROP INDEX uq_movements_order_type')
+    op.execute('ALTER TABLE inventory_movements DROP COLUMN order_item_id')
+    metadata.drop_all(op.get_bind(),tables=new_tables,checkfirst=False)

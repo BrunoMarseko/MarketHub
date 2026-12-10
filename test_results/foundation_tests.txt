@@ -1,0 +1,13 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Projects\MarketHub\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Projects\MarketHub\backend
+plugins: anyio-4.16.0
+collecting ... collected 4 items
+
+tests/test_foundation.py::test_tables PASSED                             [ 25%]
+tests/test_foundation.py::test_seed PASSED                               [ 50%]
+tests/test_foundation.py::test_invalid_rate PASSED                       [ 75%]
+tests/test_foundation.py::test_user_and_default_address PASSED           [100%]
+
+============================== 4 passed in 0.31s ==============================

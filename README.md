@@ -1,0 +1,107 @@
+﻿# MarketHub
+
+A database-driven multi-vendor e-commerce marketplace.
+
+## Overview
+
+MarketHub is a Database Systems term project developed
+at National Dong Hwa University (NDHU), Taiwan.
+
+The project demonstrates relational database design,
+transaction management, concurrency control, database
+integrity, query optimization and full-stack development.
+
+## Technology Stack
+
+- PostgreSQL 17
+- Python 3.14
+- FastAPI
+- SQLAlchemy
+- Alembic
+- Psycopg
+- Docker
+- Pytest
+- React and TypeScript (planned)
+
+## Database Architecture
+
+- 30 relational business tables
+- 7 database views
+- 5 version-controlled schema migrations
+- Primary and foreign key constraints
+- Recursive category relationships
+- Database functions and triggers
+- Transactional multi-vendor checkout
+- Inventory management
+- Order fulfillment and refunds
+- Concurrent transaction protection
+- Multi-currency support
+- Financial reporting
+
+## Verified Testing Results
+
+- 34 database integration tests passed
+- 2 concurrent transaction tests passed
+- 7 integrity checks with zero violations
+- 6 query performance experiments completed
+
+## Benchmark Dataset
+
+| Entity | Records |
+|---|---:|
+| Users | 5,100 |
+| Stores | 100 |
+| Products | 10,000 |
+| Product variants | 20,000 |
+| Inventory | 20,000 |
+| Orders | 20,000 |
+| Seller orders | 39,801 |
+| Order items | 40,000 |
+| Payments | 20,000 |
+| Inventory movements | 60,000 |
+
+Database size: 76 MB.
+
+All benchmark data is synthetic.
+
+## Query Performance Results
+
+| Query | Before (ms) | After (ms) | Speedup |
+|---|---:|---:|---:|
+| Product name | 0.361 | 0.011 | 32.82x |
+| Customer history | 0.019 | 0.010 | 1.90x |
+| Seller history | 0.180 | 0.015 | 12.00x |
+| Low stock | 0.721 | 0.707 | 1.02x |
+| JSONB attributes | 1.904 | 0.095 | 20.04x |
+
+Financial reporting baseline: 23.471 ms.
+
+Results represent controlled PostgreSQL experiments.
+Candidate indexes are not yet permanently installed.
+
+## Development Progress
+
+- [x] Project planning
+- [x] Database design
+- [x] Development environment
+- [x] Database schema implementation
+- [x] Database integration testing
+- [x] Concurrency testing
+- [x] Benchmark dataset generation
+- [x] Index performance experiments
+- [ ] Permanent index optimization
+- [ ] Coupon checkout integration
+- [ ] Database security hardening
+- [ ] Backup and recovery
+- [ ] Backend API development
+- [ ] Frontend development
+- [ ] System integration
+- [ ] Final documentation
+
+## Author
+
+Thubelihle Bruno Maseko
+
+Computer Science and Information Engineering
+
+National Dong Hwa University, Taiwan

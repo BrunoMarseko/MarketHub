@@ -1,0 +1,29 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Projects\MarketHub\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Projects\MarketHub\backend
+plugins: anyio-4.16.0
+collecting ... collected 20 items
+
+tests/test_catalogue.py::test_catalogue_tables PASSED                    [  5%]
+tests/test_catalogue.py::test_category_seed PASSED                       [ 10%]
+tests/test_catalogue.py::test_category_cycle PASSED                      [ 15%]
+tests/test_catalogue.py::test_variant_and_initial_inventory PASSED       [ 20%]
+tests/test_catalogue.py::test_duplicate_sku PASSED                       [ 25%]
+tests/test_catalogue.py::test_invalid_price PASSED                       [ 30%]
+tests/test_catalogue.py::test_stock_and_reconciliation PASSED            [ 35%]
+tests/test_catalogue.py::test_oversell_rollback PASSED                   [ 40%]
+tests/test_catalogue.py::test_invalid_movement_rollback PASSED           [ 45%]
+tests/test_catalogue.py::test_image_position PASSED                      [ 50%]
+tests/test_checkout.py::test_checkout_tables PASSED                      [ 55%]
+tests/test_checkout.py::test_multivendor_checkout PASSED                 [ 60%]
+tests/test_checkout.py::test_idempotency PASSED                          [ 65%]
+tests/test_checkout.py::test_payment_failure PASSED                      [ 70%]
+tests/test_checkout.py::test_insufficient_stock PASSED                   [ 75%]
+tests/test_checkout.py::test_historical_price PASSED                     [ 80%]
+tests/test_foundation.py::test_tables PASSED                             [ 85%]
+tests/test_foundation.py::test_seed PASSED                               [ 90%]
+tests/test_foundation.py::test_invalid_rate PASSED                       [ 95%]
+tests/test_foundation.py::test_user_and_default_address PASSED           [100%]
+
+============================= 20 passed in 0.68s ==============================

@@ -1,0 +1,31 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Frontend
+node_modules/
+dist/
+build/
+
+# Development tools
+.vscode/
+.idea/
+
+# Temporary files
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
+
+# Database
+postgres_data/
+backups/

@@ -1,0 +1,5 @@
+# Migration 004: fulfillment and security
+Extract into the existing project root. Do not re-extract migration 003: the locally patched checkout.py is required and is intentionally not included here.
+Run from project root: ` .\backend\.venv\Scripts\python.exe -m alembic -c backend\alembic.ini upgrade head `.
+From backend run ` .\.venv\Scripts\python.exe -m pytest tests -v `; expected 27 tests.
+Cancellation is full seller-order cancellation before packing; payment is simulated. Status changes through the service check the actor role and ownership, restore stock and record one refund atomically. Direct database writes by privileged accounts are not an authorization boundary. Logistics is currently a global role, not assigned per shipment. Refresh-session storage exists but token issuance, rotation, and revocation API are not implemented. Audit logs cover service-driven status changes only. Concurrent transactions and live PostgreSQL execution of this migration still require validation. Baseline history for older orders records current state, not reconstructed events. SQL file is a reference; apply migration through Alembic only.

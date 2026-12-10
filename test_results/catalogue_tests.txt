@@ -1,0 +1,23 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Projects\MarketHub\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Projects\MarketHub\backend
+plugins: anyio-4.16.0
+collecting ... collected 14 items
+
+tests/test_catalogue.py::test_catalogue_tables PASSED                    [  7%]
+tests/test_catalogue.py::test_category_seed PASSED                       [ 14%]
+tests/test_catalogue.py::test_category_cycle PASSED                      [ 21%]
+tests/test_catalogue.py::test_variant_and_initial_inventory PASSED       [ 28%]
+tests/test_catalogue.py::test_duplicate_sku PASSED                       [ 35%]
+tests/test_catalogue.py::test_invalid_price PASSED                       [ 42%]
+tests/test_catalogue.py::test_stock_and_reconciliation PASSED            [ 50%]
+tests/test_catalogue.py::test_oversell_rollback PASSED                   [ 57%]
+tests/test_catalogue.py::test_invalid_movement_rollback PASSED           [ 64%]
+tests/test_catalogue.py::test_image_position PASSED                      [ 71%]
+tests/test_foundation.py::test_tables PASSED                             [ 78%]
+tests/test_foundation.py::test_seed PASSED                               [ 85%]
+tests/test_foundation.py::test_invalid_rate PASSED                       [ 92%]
+tests/test_foundation.py::test_user_and_default_address PASSED           [100%]
+
+============================= 14 passed in 0.41s ==============================

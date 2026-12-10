@@ -1,0 +1,13 @@
+Catalogue committed: 200 variants
+Orders: 200/200
+users: 60
+stores: 10
+products: 100
+product_variants: 200
+inventory: 200
+orders: 200
+seller_orders: 381
+order_items: 400
+payments: 200
+inventory_movements: 600
+Elapsed seconds: 4.47
