@@ -1,8 +1,8 @@
--- Run as existing migration owner, never as the runtime account.
+﻿-- Run as existing migration owner, never as the runtime account.
 BEGIN;
 DO $$
 BEGIN
- IF current_database() NOT IN ('markethub_hardening','markethub') OR current_user <> 'markethub_user' THEN
+ IF current_database() NOT IN ('markethub_hardening','markethub','markethub_benchmark','markethub_recovery') OR current_user <> 'markethub_user' THEN
   RAISE EXCEPTION 'Unexpected database or administrator';
  END IF;
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='markethub_app') THEN
@@ -42,3 +42,4 @@ GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO markethub_app;
 GRANT EXECUTE ON FUNCTION adjust_inventory(bigint,integer,text,bigint,text) TO markethub_app;
 GRANT SELECT ON v_product_catalogue,v_inventory_reconciliation,v_low_stock,v_product_ratings,v_seller_revenue,v_marketplace_revenue,v_daily_sales TO markethub_report;
 COMMIT;
+

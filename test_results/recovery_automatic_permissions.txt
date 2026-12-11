@@ -1,0 +1,5 @@
+      current_database       | app_products | app_passwords | app_schema_create | report_sales | report_users 
+-----------------------------+--------------+---------------+-------------------+--------------+--------------
+ markethub_recovery_verified | t            | f             | f                 | t            | f
+(1 row)
+
