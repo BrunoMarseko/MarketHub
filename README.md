@@ -123,3 +123,15 @@ National Dong Hwa University, Taiwan
 
 See [Database Recovery Documentation](docs/DATABASE_RECOVERY.md).
 
+
+## FastAPI Foundation Results
+
+- FastAPI application with OpenAPI 3.1 documentation.
+- Swagger UI and ReDoc available.
+- Four operational REST API endpoints.
+- Restricted PostgreSQL runtime account.
+- English and Traditional Chinese category support.
+- Product filtering and pagination.
+- Three automated API tests passed.
+- Live PostgreSQL connectivity verified.
+
