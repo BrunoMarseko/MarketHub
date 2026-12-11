@@ -1,0 +1,1 @@
+Recovery time: 1.7173529 seconds

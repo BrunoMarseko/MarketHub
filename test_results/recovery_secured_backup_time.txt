@@ -1,0 +1,1 @@
+Secured backup time: 1.7773153 seconds

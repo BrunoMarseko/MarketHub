@@ -1,0 +1,13 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Projects\MarketHub\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Projects\MarketHub\backend
+plugins: anyio-4.16.0
+collecting ... collected 4 items
+
+hardening/test_security.py::test_role_flags PASSED                       [ 25%]
+hardening/test_security.py::test_app_denials PASSED                      [ 50%]
+hardening/test_security.py::test_reporting_views_and_denials PASSED      [ 75%]
+hardening/test_security.py::test_runtime_coupon_and_refund PASSED        [100%]
+
+============================== 4 passed in 0.48s ==============================

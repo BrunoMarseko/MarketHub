@@ -1,0 +1,7 @@
+             indexname              |                                                                        indexdef                                                                        
+------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ ix_product_variants_attributes_gin | CREATE INDEX ix_product_variants_attributes_gin ON public.product_variants USING gin (attributes jsonb_path_ops)
+ ix_products_name                   | CREATE INDEX ix_products_name ON public.products USING btree (name)
+ ix_seller_orders_store_time_cover  | CREATE INDEX ix_seller_orders_store_time_cover ON public.seller_orders USING btree (store_id, created_at DESC) INCLUDE (seller_order_id, total_amount)
+(3 rows)
+

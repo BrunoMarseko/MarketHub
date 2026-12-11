@@ -1,4 +1,4 @@
-"""Admin creates rollback-only fixtures; runtime operations execute with SET LOCAL ROLE."""
+﻿"""Admin creates rollback-only fixtures; runtime operations execute with SET LOCAL ROLE."""
 import sys
 from pathlib import Path
 import uuid
@@ -17,7 +17,7 @@ def admin_conn():
     engine = make_engine()
     try:
         with engine.connect() as conn, conn.begin():
-            assert conn.execute(text('SELECT current_database()')).scalar_one() in ('markethub_hardening','markethub')
+            assert conn.execute(text('SELECT current_database()')).scalar_one() in ('markethub_hardening','markethub','markethub_recovery')
             yield conn
     finally:
         engine.dispose()
@@ -49,7 +49,7 @@ def test_reporting_views_and_denials(admin_conn):
 
 def test_runtime_coupon_and_refund(setup):
     c,e,u,a,cart,vs=setup
-    assert c.execute(text('SELECT current_database()')).scalar_one() in ('markethub_hardening','markethub')
+    assert c.execute(text('SELECT current_database()')).scalar_one() in ('markethub_hardening','markethub','markethub_recovery')
     sid,code,cid=coupon(setup)
     c.execute(text('SET LOCAL ROLE markethub_app'))
     key=uuid.uuid4()
@@ -60,3 +60,4 @@ def test_runtime_coupon_and_refund(setup):
     assert change_status(e,so,u,'cancelled')=='cancelled'
     assert c.execute(text('SELECT amount FROM refunds WHERE seller_order_id=:s'),{'s':so}).scalar_one()==90
     c.execute(text('RESET ROLE'))
+
