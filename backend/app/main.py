@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from app.auth import router as auth_router, auth_config
 from app.authorization import router as authorization_router
+from app.catalogue import router as catalogue_router
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
@@ -55,6 +56,7 @@ def create_app(engine_factory=runtime_engine, auth_factory=None):
 
     app.include_router(auth_router)
     app.include_router(authorization_router)
+    app.include_router(catalogue_router)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
@@ -84,25 +86,6 @@ def create_app(engine_factory=runtime_engine, auth_factory=None):
     @app.get('/api/v1/categories')
     def categories():
         return read('SELECT category_id,parent_id,name_en,name_zh_tw,slug FROM categories WHERE is_active ORDER BY category_id')
-
-    @app.get('/api/v1/products')
-    def products(q: Annotated[str | None, Query(max_length=100)] = None,
-                 category_id: Annotated[int | None, Query(gt=0)] = None,
-                 limit: Annotated[int, Query(ge=1, le=100)] = 20,
-                 offset: Annotated[int, Query(ge=0, le=100000)] = 0):
-        filters = ["p.status='active'", "s.approval_status='approved'", 'c.is_active', 'v.is_active']
-        params = {'limit': limit, 'offset': offset}
-        if q:
-            filters.append('(strpos(lower(p.name),lower(:q)) > 0 OR strpos(lower(coalesce(p.name_zh_tw,\'\')),lower(:q)) > 0)')
-            params['q'] = q
-        if category_id is not None:
-            filters.append('p.category_id=:category_id')
-            params['category_id'] = category_id
-        rows = read('''SELECT p.product_id,p.name,p.name_zh_tw,p.category_id,s.store_id,s.store_name,s.currency_code,
-            v.variant_id,v.variant_name,v.attributes,CAST(v.price AS text) AS price,i.quantity AS stock
-            FROM products p JOIN stores s USING(store_id) JOIN categories c USING(category_id)
-            JOIN product_variants v USING(product_id) JOIN inventory i USING(variant_id) WHERE ''' + ' AND '.join(filters) + ' ORDER BY p.product_id,v.variant_id LIMIT :limit OFFSET :offset', params)
-        return {'items': rows, 'limit': limit, 'offset': offset}
 
     return app
 

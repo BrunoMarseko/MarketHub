@@ -1,0 +1,94 @@
+     table_name      |     column_name     |        data_type         | character_maximum_length | numeric_precision | numeric_scale | is_nullable |        column_default        
+---------------------+---------------------+--------------------------+--------------------------+-------------------+---------------+-------------+------------------------------
+ categories          | category_id         | bigint                   |                          |                64 |             0 | NO          | 
+ categories          | parent_id           | bigint                   |                          |                64 |             0 | YES         | 
+ categories          | name_en             | character varying        |                      100 |                   |               | NO          | 
+ categories          | name_zh_tw          | character varying        |                      100 |                   |               | NO          | 
+ categories          | slug                | character varying        |                      150 |                   |               | NO          | 
+ categories          | is_active           | boolean                  |                          |                   |               | NO          | true
+ inventory           | variant_id          | bigint                   |                          |                64 |             0 | NO          | 
+ inventory           | quantity            | integer                  |                          |                32 |             0 | NO          | 0
+ inventory           | low_stock_threshold | integer                  |                          |                32 |             0 | NO          | 5
+ inventory           | updated_at          | timestamp with time zone |                          |                   |               | NO          | now()
+ inventory_movements | movement_id         | bigint                   |                          |                64 |             0 | NO          | 
+ inventory_movements | variant_id          | bigint                   |                          |                64 |             0 | NO          | 
+ inventory_movements | changed_by          | bigint                   |                          |                64 |             0 | YES         | 
+ inventory_movements | movement_type       | character varying        |                       30 |                   |               | NO          | 
+ inventory_movements | quantity_change     | integer                  |                          |                32 |             0 | NO          | 
+ inventory_movements | quantity_before     | integer                  |                          |                32 |             0 | NO          | 
+ inventory_movements | quantity_after      | integer                  |                          |                32 |             0 | NO          | 
+ inventory_movements | reason              | text                     |                          |                   |               | YES         | 
+ inventory_movements | created_at          | timestamp with time zone |                          |                   |               | NO          | now()
+ inventory_movements | order_item_id       | bigint                   |                          |                64 |             0 | YES         | 
+ product_images      | image_id            | bigint                   |                          |                64 |             0 | NO          | 
+ product_images      | product_id          | bigint                   |                          |                64 |             0 | NO          | 
+ product_images      | image_url           | text                     |                          |                   |               | NO          | 
+ product_images      | alt_text            | character varying        |                      200 |                   |               | YES         | 
+ product_images      | display_order       | integer                  |                          |                32 |             0 | NO          | 
+ product_variants    | variant_id          | bigint                   |                          |                64 |             0 | NO          | 
+ product_variants    | product_id          | bigint                   |                          |                64 |             0 | NO          | 
+ product_variants    | sku                 | character varying        |                      100 |                   |               | NO          | 
+ product_variants    | variant_name        | character varying        |                      150 |                   |               | NO          | 
+ product_variants    | attributes          | jsonb                    |                          |                   |               | NO          | '{}'::jsonb
+ product_variants    | price               | numeric                  |                          |                20 |             4 | NO          | 
+ product_variants    | is_active           | boolean                  |                          |                   |               | NO          | true
+ product_variants    | created_at          | timestamp with time zone |                          |                   |               | NO          | now()
+ product_variants    | updated_at          | timestamp with time zone |                          |                   |               | NO          | now()
+ products            | product_id          | bigint                   |                          |                64 |             0 | NO          | 
+ products            | store_id            | bigint                   |                          |                64 |             0 | NO          | 
+ products            | category_id         | bigint                   |                          |                64 |             0 | NO          | 
+ products            | name                | character varying        |                      200 |                   |               | NO          | 
+ products            | description         | text                     |                          |                   |               | NO          | 
+ products            | name_zh_tw          | character varying        |                      200 |                   |               | YES         | 
+ products            | description_zh_tw   | text                     |                          |                   |               | YES         | 
+ products            | brand               | character varying        |                      100 |                   |               | YES         | 
+ products            | status              | character varying        |                       20 |                   |               | NO          | 'draft'::character varying
+ products            | created_at          | timestamp with time zone |                          |                   |               | NO          | now()
+ products            | updated_at          | timestamp with time zone |                          |                   |               | NO          | now()
+ stores              | store_id            | bigint                   |                          |                64 |             0 | NO          | 
+ stores              | owner_id            | bigint                   |                          |                64 |             0 | NO          | 
+ stores              | store_name          | character varying        |                      150 |                   |               | NO          | 
+ stores              | slug                | character varying        |                      180 |                   |               | NO          | 
+ stores              | description         | text                     |                          |                   |               | YES         | 
+ stores              | logo_url            | text                     |                          |                   |               | YES         | 
+ stores              | currency_code       | character varying        |                        3 |                   |               | NO          | 
+ stores              | commission_rate     | numeric                  |                          |                 5 |             4 | NO          | 0.05
+ stores              | approval_status     | character varying        |                       20 |                   |               | NO          | 'pending'::character varying
+ stores              | created_at          | timestamp with time zone |                          |                   |               | NO          | now()
+ stores              | updated_at          | timestamp with time zone |                          |                   |               | NO          | now()
+(56 rows)
+
+     table_name      |                  constraint_name                   |                                                                                                                                  definition                                                                                                                                  
+---------------------+----------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ inventory           | ck_inventory_quantity                              | CHECK ((quantity >= 0))
+ inventory           | ck_inventory_threshold                             | CHECK ((low_stock_threshold >= 0))
+ inventory           | fk_inventory_variant_id_product_variants           | FOREIGN KEY (variant_id) REFERENCES product_variants(variant_id) ON DELETE RESTRICT
+ inventory           | pk_inventory                                       | PRIMARY KEY (variant_id)
+ inventory_movements | ck_inventory_movements_balance                     | CHECK (((quantity_before >= 0) AND (quantity_after >= 0) AND (quantity_change <> 0) AND ((quantity_after)::bigint = ((quantity_before)::bigint + quantity_change))))
+ inventory_movements | ck_inventory_movements_direction                   | CHECK (((((movement_type)::text = ANY ((ARRAY['restock'::character varying, 'cancellation'::character varying])::text[])) AND (quantity_change > 0)) OR (((movement_type)::text = 'sale'::text) AND (quantity_change < 0)) OR ((movement_type)::text = 'adjustment'::text)))
+ inventory_movements | ck_inventory_movements_type                        | CHECK (((movement_type)::text = ANY ((ARRAY['restock'::character varying, 'sale'::character varying, 'cancellation'::character varying, 'adjustment'::character varying])::text[])))
+ inventory_movements | fk_inventory_movements_changed_by_users            | FOREIGN KEY (changed_by) REFERENCES users(user_id) ON DELETE RESTRICT
+ inventory_movements | fk_inventory_movements_variant_id_product_variants | FOREIGN KEY (variant_id) REFERENCES product_variants(variant_id) ON DELETE RESTRICT
+ inventory_movements | fk_movements_order_variant                         | FOREIGN KEY (order_item_id, variant_id) REFERENCES order_items(order_item_id, variant_id)
+ inventory_movements | pk_inventory_movements                             | PRIMARY KEY (movement_id)
+ product_images      | ck_product_images_display_order                    | CHECK ((display_order >= 0))
+ product_images      | fk_product_images_product_id_products              | FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE RESTRICT
+ product_images      | pk_product_images                                  | PRIMARY KEY (image_id)
+ product_images      | uq_product_images_position                         | UNIQUE (product_id, display_order)
+ products            | ck_products_status                                 | CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'active'::character varying, 'archived'::character varying, 'suspended'::character varying])::text[])))
+ products            | fk_products_category_id_categories                 | FOREIGN KEY (category_id) REFERENCES categories(category_id) ON DELETE RESTRICT
+ products            | fk_products_store_id_stores                        | FOREIGN KEY (store_id) REFERENCES stores(store_id) ON DELETE RESTRICT
+ products            | pk_products                                        | PRIMARY KEY (product_id)
+ product_variants    | ck_product_variants_attributes                     | CHECK ((jsonb_typeof(attributes) = 'object'::text))
+ product_variants    | ck_product_variants_price                          | CHECK (((price > (0)::numeric) AND (price <> 'NaN'::numeric)))
+ product_variants    | fk_product_variants_product_id_products            | FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE RESTRICT
+ product_variants    | pk_product_variants                                | PRIMARY KEY (variant_id)
+ product_variants    | uq_product_variants_sku                            | UNIQUE (sku)
+ stores              | ck_stores_approval                                 | CHECK (((approval_status)::text = ANY ((ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'suspended'::character varying])::text[])))
+ stores              | ck_stores_commission                               | CHECK (((commission_rate >= (0)::numeric) AND (commission_rate <= (1)::numeric)))
+ stores              | fk_stores_currency_code_currencies                 | FOREIGN KEY (currency_code) REFERENCES currencies(currency_code) ON DELETE RESTRICT
+ stores              | fk_stores_owner_id_users                           | FOREIGN KEY (owner_id) REFERENCES users(user_id) ON DELETE RESTRICT
+ stores              | pk_stores                                          | PRIMARY KEY (store_id)
+ stores              | uq_stores_slug                                     | UNIQUE (slug)
+(30 rows)
+
