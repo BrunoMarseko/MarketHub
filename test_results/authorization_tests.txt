@@ -1,0 +1,38 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Projects\MarketHub\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Projects\MarketHub\backend
+plugins: anyio-4.16.0
+collecting ... collected 29 items
+
+api_tests/test_api.py::test_health PASSED                                [  3%]
+api_tests/test_api.py::test_categories PASSED                            [  6%]
+api_tests/test_api.py::test_product_pagination PASSED                    [ 10%]
+api_tests/test_auth.py::test_password_hash PASSED                        [ 13%]
+api_tests/test_auth.py::test_signed_access_token PASSED                  [ 17%]
+api_tests/test_auth.py::test_expired_access_token PASSED                 [ 20%]
+api_tests/test_auth.py::test_refresh_hash PASSED                         [ 24%]
+api_tests/test_auth.py::test_reject_role_assignment_and_hide_password PASSED [ 27%]
+api_tests/test_auth_live.py::test_live_registration_login_rotation_logout PASSED [ 31%]
+api_tests/test_auth_live.py::test_live_password_change PASSED            [ 34%]
+api_tests/test_auth_live.py::test_live_concurrent_refresh PASSED         [ 37%]
+api_tests/test_auth_live.py::test_live_role_boundaries PASSED            [ 41%]
+api_tests/test_authorization.py::test_guest_denied[/customer/orders] PASSED [ 44%]
+api_tests/test_authorization.py::test_guest_denied[/customer/orders/11] PASSED [ 48%]
+api_tests/test_authorization.py::test_guest_denied[/seller/stores] PASSED [ 51%]
+api_tests/test_authorization.py::test_guest_denied[/seller/stores/21] PASSED [ 55%]
+api_tests/test_authorization.py::test_guest_denied[/admin/roles] PASSED  [ 58%]
+api_tests/test_authorization.py::test_customer_order_isolation PASSED    [ 62%]
+api_tests/test_authorization.py::test_seller_store_isolation PASSED      [ 65%]
+api_tests/test_authorization.py::test_wrong_role_denied[customer-/seller/stores] PASSED [ 68%]
+api_tests/test_authorization.py::test_wrong_role_denied[customer-/admin/roles] PASSED [ 72%]
+api_tests/test_authorization.py::test_wrong_role_denied[seller-/customer/orders] PASSED [ 75%]
+api_tests/test_authorization.py::test_wrong_role_denied[seller-/admin/roles] PASSED [ 79%]
+api_tests/test_authorization.py::test_wrong_role_denied[logistics-/seller/stores] PASSED [ 82%]
+api_tests/test_authorization.py::test_wrong_role_denied[logistics-/admin/roles] PASSED [ 86%]
+api_tests/test_authorization.py::test_wrong_role_denied[admin-/customer/orders] PASSED [ 89%]
+api_tests/test_authorization.py::test_admin_and_multiple_roles PASSED    [ 93%]
+api_tests/test_authorization.py::test_bad_policy PASSED                  [ 96%]
+api_tests/test_authorization_live.py::test_live_customer_role_and_revocation PASSED [100%]
+
+============================= 29 passed in 1.55s ==============================
