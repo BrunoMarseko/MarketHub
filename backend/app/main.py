@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from app.auth import router as auth_router, auth_config
+from app.authorization import router as authorization_router
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
@@ -53,6 +54,7 @@ def create_app(engine_factory=runtime_engine, auth_factory=None):
     app = FastAPI(title='MarketHub API', version='0.3.0-dev', lifespan=lifespan)
 
     app.include_router(auth_router)
+    app.include_router(authorization_router)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):

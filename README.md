@@ -1,4 +1,4 @@
-﻿# MarketHub
+# MarketHub
 
 A database-driven multi-vendor e-commerce marketplace.
 
@@ -152,3 +152,18 @@ See [Database Recovery Documentation](docs/DATABASE_RECOVERY.md).
 - 12 API tests passed in 1.18 seconds.
 - 49 database regression tests passed in 2.17 seconds.
 
+
+## Role-Based Authorization
+
+- Four application roles: customer, seller, admin and logistics.
+- Reusable role-based authorization dependencies.
+- Customer order ownership enforcement.
+- Seller store ownership enforcement.
+- Support for multiple role memberships.
+- Administrator-only role information endpoint.
+- HTTP 401 for unauthenticated requests.
+- HTTP 403 for insufficient permissions.
+- HTTP 404 for inaccessible owned resources.
+- Revoked session protection.
+- 17 new authorization tests passed.
+- 29 total API tests passed in 1.55 seconds.
