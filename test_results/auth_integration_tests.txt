@@ -1,0 +1,21 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Projects\MarketHub\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Projects\MarketHub\backend
+plugins: anyio-4.16.0
+collecting ... collected 12 items
+
+api_tests/test_api.py::test_health PASSED                                [  8%]
+api_tests/test_api.py::test_categories PASSED                            [ 16%]
+api_tests/test_api.py::test_product_pagination PASSED                    [ 25%]
+api_tests/test_auth.py::test_password_hash PASSED                        [ 33%]
+api_tests/test_auth.py::test_signed_access_token PASSED                  [ 41%]
+api_tests/test_auth.py::test_expired_access_token PASSED                 [ 50%]
+api_tests/test_auth.py::test_refresh_hash PASSED                         [ 58%]
+api_tests/test_auth.py::test_reject_role_assignment_and_hide_password PASSED [ 66%]
+api_tests/test_auth_live.py::test_live_registration_login_rotation_logout PASSED [ 75%]
+api_tests/test_auth_live.py::test_live_password_change PASSED            [ 83%]
+api_tests/test_auth_live.py::test_live_concurrent_refresh PASSED         [ 91%]
+api_tests/test_auth_live.py::test_live_role_boundaries PASSED            [100%]
+
+============================= 12 passed in 1.20s ==============================

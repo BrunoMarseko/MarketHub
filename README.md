@@ -135,3 +135,20 @@ See [Database Recovery Documentation](docs/DATABASE_RECOVERY.md).
 - Three automated API tests passed.
 - Live PostgreSQL connectivity verified.
 
+
+## Authentication and Identity Management
+
+- Secure customer registration and login.
+- Argon2id password hashing.
+- JWT access tokens with 15-minute expiration.
+- Seven-day refresh sessions with token rotation.
+- Hashed refresh-token storage.
+- Immediate session revocation.
+- Password changes invalidate existing sessions.
+- Concurrent refresh-token protection.
+- Dedicated authentication database role.
+- Restricted non-login registration function owner.
+- Server-controlled customer role assignment.
+- 12 API tests passed in 1.18 seconds.
+- 49 database regression tests passed in 2.17 seconds.
+
