@@ -2,7 +2,10 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from app.auth import router as auth_router, auth_config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
@@ -19,21 +22,46 @@ def runtime_engine():
         raise RuntimeError('Unexpected runtime role or database')
     return create_engine(url, pool_pre_ping=True, connect_args={'connect_timeout': 5}, hide_parameters=True)
 
-def create_app(engine_factory=runtime_engine):
+def create_app(engine_factory=runtime_engine, auth_factory=None):
+    if auth_factory is None and engine_factory is runtime_engine:
+        auth_factory = auth_config
     @asynccontextmanager
     async def lifespan(app):
         engine = engine_factory()
+        auth_engine = None
         try:
             with engine.connect() as c:
                 role, superuser = c.execute(text('SELECT current_user, rolsuper FROM pg_roles WHERE rolname=current_user')).one()
                 if role != 'markethub_app' or superuser:
                     raise RuntimeError('Unsafe runtime identity')
             app.state.engine = engine
+            app.state.auth_engine = None
+            if auth_factory is not None:
+                auth_engine, key = auth_factory()
+                with auth_engine.connect() as c:
+                    role, unsafe, db = c.execute(text('SELECT current_user, (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls), current_database() FROM pg_roles WHERE rolname=current_user')).one()
+                    if role != 'markethub_auth' or unsafe or db != engine.url.database:
+                        raise RuntimeError('Unsafe authentication identity or database mismatch')
+                app.state.auth_engine = auth_engine
+                app.state.auth_key = key
             yield
         finally:
+            if auth_engine is not None:
+                auth_engine.dispose()
             engine.dispose()
 
     app = FastAPI(title='MarketHub API', version='0.3.0-dev', lifespan=lifespan)
+
+    app.include_router(auth_router)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        # Never echo password/token input or exception context in validation responses.
+        return JSONResponse(status_code=422, content={'detail':[{'loc':list(e['loc']),'type':e['type'],'msg':e['msg']} for e in exc.errors()]})
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database_error(request: Request, exc: SQLAlchemyError):
+        return JSONResponse(status_code=503,content={'detail':'Database temporarily unavailable'})
 
     def read(sql, params=None):
         try:
