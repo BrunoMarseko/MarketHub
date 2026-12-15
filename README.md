@@ -167,3 +167,20 @@ See [Database Recovery Documentation](docs/DATABASE_RECOVERY.md).
 - Revoked session protection.
 - 17 new authorization tests passed.
 - 29 total API tests passed in 1.55 seconds.
+
+## Catalogue and Seller Management
+
+- Public product search and filtering.
+- Currency-aware price filtering and sorting.
+- Product and store detail endpoints.
+- Seller-owned store management.
+- Product creation, editing and archival.
+- Product variant and SKU management.
+- Automatic inventory initialization.
+- Transactional inventory adjustments.
+- Inventory movement history.
+- Seller resource ownership enforcement.
+- Restricted database column privileges.
+- Live PostgreSQL catalogue lifecycle verification.
+- 28 new catalogue and seller management tests passed.
+- 57 total API tests passed in 2.44 seconds.
