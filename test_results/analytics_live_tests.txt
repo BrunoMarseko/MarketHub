@@ -1,0 +1,10 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Projects\MarketHub\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Projects\MarketHub\backend
+plugins: anyio-4.16.0
+collecting ... collected 1 item
+
+api_tests/test_analytics_live.py::test_live_analytics PASSED             [100%]
+
+============================== 1 passed in 1.04s ==============================

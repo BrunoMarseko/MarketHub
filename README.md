@@ -221,3 +221,23 @@ See [Database Recovery Documentation](docs/DATABASE_RECOVERY.md).
 - 110 API tests and 55 database tests verified.
 - No additional database migrations or permissions required.
 - External carrier tracking and real payment refunds are not implemented.
+
+## Analytics and Reporting
+
+- 13 reporting API endpoints.
+- Seven reusable PostgreSQL reporting views.
+- Marketplace and seller revenue aggregation.
+- Currency-separated financial reporting.
+- UTC-based daily sales reporting.
+- Coupon-adjusted revenue and commission calculations.
+- Cancellation and refund analysis.
+- Seller earnings calculations.
+- Inventory reconciliation and low-stock reporting.
+- Product ratings and order status distribution.
+- Ownership-scoped seller analytics.
+- Decimal monetary precision.
+- Read-only reporting view permissions.
+- 32 analytics tests, including live PostgreSQL integration.
+- 142 API tests and 55 database tests verified.
+- All 12 database integrity checks passed.
+- No additional database migrations required.
