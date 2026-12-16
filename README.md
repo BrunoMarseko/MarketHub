@@ -204,3 +204,20 @@ See [Database Recovery Documentation](docs/DATABASE_RECOVERY.md).
 - 49 database regression tests passed in 1.99 seconds.
 - 4 database security tests passed.
 - Payments are simulated; shipping fees and taxes are excluded.
+
+## Order Fulfillment
+
+- 20 role-specific fulfillment API operations.
+- Customer, seller, logistics and administrator access policies.
+- Independent seller order lifecycles.
+- Ownership-scoped order access.
+- Shipment creation and tracking information.
+- Delivery and completion confirmation.
+- Transactional cancellation and simulated refunds.
+- Automatic inventory restoration.
+- Idempotent cancellation.
+- Order status history and audit logging.
+- 28 new fulfillment API tests, including live PostgreSQL integration.
+- 110 API tests and 55 database tests verified.
+- No additional database migrations or permissions required.
+- External carrier tracking and real payment refunds are not implemented.
