@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from app.auth import router as auth_router, auth_config
 from app.authorization import router as authorization_router
+from app.cart_api import router as cart_router
 from app.catalogue import router as catalogue_router
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
@@ -56,6 +57,7 @@ def create_app(engine_factory=runtime_engine, auth_factory=None):
 
     app.include_router(auth_router)
     app.include_router(authorization_router)
+    app.include_router(cart_router)
     app.include_router(catalogue_router)
 
     @app.exception_handler(RequestValidationError)
