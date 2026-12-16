@@ -1,0 +1,18 @@
+     grantee      |         table_name         | privilege_type
+------------------+----------------------------+----------------
+ markethub_app    | v_daily_sales              | SELECT
+ markethub_app    | v_inventory_reconciliation | SELECT
+ markethub_app    | v_low_stock                | SELECT
+ markethub_app    | v_marketplace_revenue      | SELECT
+ markethub_app    | v_product_catalogue        | SELECT
+ markethub_app    | v_product_ratings          | SELECT
+ markethub_app    | v_seller_revenue           | SELECT
+ markethub_report | v_daily_sales              | SELECT
+ markethub_report | v_inventory_reconciliation | SELECT
+ markethub_report | v_low_stock                | SELECT
+ markethub_report | v_marketplace_revenue      | SELECT
+ markethub_report | v_product_catalogue        | SELECT
+ markethub_report | v_product_ratings          | SELECT
+ markethub_report | v_seller_revenue           | SELECT
+(14 rows)
+
