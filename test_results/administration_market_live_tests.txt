@@ -1,0 +1,27 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Projects\MarketHub\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Projects\MarketHub\backend
+plugins: anyio-4.16.0
+collecting ... collected 1 item
+
+api_tests/test_administration_market_live.py::test_administration_market_live PASS: Protected GET /dashboard
+PASS: Protected GET /stores
+PASS: Protected GET /products
+PASS: Protected GET /categories
+PASS: Protected GET /coupons
+PASS: Protected GET /exchange-rates
+PASS: Protected GET /audit-logs
+PASS: Store approval
+PASS: Category creation
+PASS: Category modification
+PASS: Product status suspended
+PASS: Product status draft
+PASS: Coupon creation
+PASS: Coupon active=False
+PASS: Coupon active=True
+PASS: Exchange rate creation
+PASS: Audit record retrieval
+PASSED
+
+============================== 1 passed in 0.91s ==============================

@@ -1,0 +1,25 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Projects\MarketHub\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Projects\MarketHub\backend
+plugins: anyio-4.16.0
+collecting ... collected 1 item
+
+api_tests/test_administration_live.py::test_administration_live PASS: Guest access rejected
+PASS: Customer access rejected
+PASS: Administrator user search
+PASS: Safe account details
+PASS: Role assignment
+PASS: Role revocation
+PASS: Self-suspension rejected
+PASS: Self-demotion rejected
+PASS: Account suspension
+PASS: Access token invalidated
+PASS: Refresh token invalidated
+PASS: Account reactivation
+PASS: Old session remains invalid
+PASS: Fresh login after reactivation
+PASS: Four administrative audit records
+PASSED
+
+============================== 1 passed in 0.80s ==============================

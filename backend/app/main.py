@@ -10,6 +10,8 @@ from app.authorization import router as authorization_router
 from app.cart_api import router as cart_router
 from app.fulfillment_api import router as fulfillment_router
 from app.analytics import router as analytics_router
+from app.administration import router as administration_router
+from app.administration_market import router as administration_market_router
 from app.catalogue import router as catalogue_router
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
@@ -62,6 +64,8 @@ def create_app(engine_factory=runtime_engine, auth_factory=None):
     app.include_router(cart_router)
     app.include_router(fulfillment_router)
     app.include_router(analytics_router)
+    app.include_router(administration_router)
+    app.include_router(administration_market_router)
     app.include_router(catalogue_router)
 
     @app.exception_handler(RequestValidationError)

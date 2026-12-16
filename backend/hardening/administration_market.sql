@@ -1,0 +1,51 @@
+BEGIN;
+DO $$ BEGIN IF current_database() NOT IN ('markethub','markethub_hardening') OR current_user <> 'markethub_user' THEN RAISE EXCEPTION 'Unexpected database or owner'; END IF; END $$;
+GRANT SELECT ON public.stores,public.products,public.categories,public.coupons,public.exchange_rates,public.audit_logs,public.coupon_redemptions,public.v_marketplace_revenue TO markethub_admin_owner;
+GRANT UPDATE(approval_status) ON public.stores TO markethub_admin_owner;
+GRANT UPDATE(status) ON public.products TO markethub_admin_owner;
+GRANT INSERT,UPDATE ON public.categories,public.coupons TO markethub_admin_owner;
+GRANT INSERT ON public.exchange_rates TO markethub_admin_owner;
+DO $$ DECLARE t text; k text; BEGIN FOR t,k IN SELECT * FROM (VALUES ('categories','category_id'),('coupons','coupon_id'),('exchange_rates','exchange_rate_id')) v(t,k) LOOP EXECUTE format('GRANT USAGE ON SEQUENCE %s TO markethub_admin_owner',pg_get_serial_sequence('public.'||t,k)::regclass); END LOOP; END $$;
+CREATE OR REPLACE FUNCTION public.mh_admin_market(actor bigint, operation text, target bigint, data jsonb, lim integer, offst integer) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
+DECLARE result jsonb; before_value jsonb; after_value jsonb; kind text; keyid bigint; reason text;
+BEGIN
+ PERFORM pg_advisory_xact_lock(81234003);
+ IF NOT EXISTS (SELECT 1 FROM public.users u JOIN public.user_roles ur USING(user_id) JOIN public.roles r USING(role_id) WHERE u.user_id=actor AND u.status='active' AND r.role_name='admin') THEN RAISE EXCEPTION 'Administrator required' USING ERRCODE='42501'; END IF;
+ IF lim NOT BETWEEN 1 AND 100 OR offst NOT BETWEEN 0 AND 100000 THEN RAISE EXCEPTION 'Invalid pagination' USING ERRCODE='23514'; END IF;
+ CASE operation
+ WHEN 'dashboard' THEN RETURN jsonb_build_object('users',(SELECT count(*) FROM public.users),'stores',(SELECT count(*) FROM public.stores),'products',(SELECT count(*) FROM public.products),'revenue',(SELECT coalesce(jsonb_agg(to_jsonb(v)),'[]'::jsonb) FROM public.v_marketplace_revenue v));
+ WHEN 'users' THEN RETURN (SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT u.user_id,u.email,u.full_name,u.status,u.created_at,ARRAY(SELECT r.role_name FROM public.user_roles ur JOIN public.roles r USING(role_id) WHERE ur.user_id=u.user_id ORDER BY r.role_name) roles FROM public.users u WHERE (target IS NULL OR u.user_id=target) AND (strpos(lower(u.email),lower(coalesce(data->>'search','')))>0 OR strpos(lower(u.full_name),lower(coalesce(data->>'search','')))>0) ORDER BY u.user_id LIMIT lim OFFSET offst) x);
+ WHEN 'list_stores' THEN RETURN (SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.stores WHERE target IS NULL OR store_id=target ORDER BY store_id DESC LIMIT lim OFFSET offst) x);
+ WHEN 'list_products' THEN RETURN (SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.products WHERE target IS NULL OR product_id=target ORDER BY product_id DESC LIMIT lim OFFSET offst) x);
+ WHEN 'list_categories' THEN RETURN (SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.categories WHERE target IS NULL OR category_id=target ORDER BY category_id DESC LIMIT lim OFFSET offst) x);
+ WHEN 'list_coupons' THEN RETURN (SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.coupons WHERE target IS NULL OR coupon_id=target ORDER BY coupon_id DESC LIMIT lim OFFSET offst) x);
+ WHEN 'list_exchange_rates' THEN RETURN (SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.exchange_rates WHERE target IS NULL OR exchange_rate_id=target ORDER BY exchange_rate_id DESC LIMIT lim OFFSET offst) x);
+ WHEN 'list_audit_logs' THEN RETURN (SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.audit_logs WHERE target IS NULL OR audit_id=target ORDER BY audit_id DESC LIMIT lim OFFSET offst) x);
+ ELSE NULL; END CASE;
+ reason:=data->>'reason'; IF reason IS NULL OR length(btrim(reason)) NOT BETWEEN 1 AND 500 THEN RAISE EXCEPTION 'Reason required' USING ERRCODE='23514'; END IF;
+ CASE operation
+ WHEN 'patch_stores' THEN kind:='store'; keyid:=target; SELECT to_jsonb(x) INTO before_value FROM public.stores x WHERE store_id=target FOR UPDATE; IF NOT FOUND THEN RAISE EXCEPTION 'Missing entity' USING ERRCODE='P0002'; END IF;
+ IF NOT ((before_value->>'approval_status'='pending' AND data->>'approval_status' IN ('approved','rejected')) OR (before_value->>'approval_status'='approved' AND data->>'approval_status'='suspended') OR (before_value->>'approval_status' IN ('suspended','rejected') AND data->>'approval_status'='approved')) THEN RAISE EXCEPTION 'Invalid store transition' USING ERRCODE='23514'; END IF;
+ UPDATE public.stores x SET approval_status=CASE WHEN data ? 'approval_status' THEN v.approval_status ELSE x.approval_status END FROM jsonb_populate_record(NULL::public.stores,data) v WHERE x.store_id=target RETURNING to_jsonb(x) INTO after_value;
+ WHEN 'patch_products' THEN kind:='product'; keyid:=target; SELECT to_jsonb(x) INTO before_value FROM public.products x WHERE product_id=target FOR UPDATE; IF NOT FOUND THEN RAISE EXCEPTION 'Missing entity' USING ERRCODE='P0002'; END IF;
+ IF NOT ((before_value->>'status' IN ('active','draft') AND data->>'status'='suspended') OR (before_value->>'status'='suspended' AND data->>'status'='draft')) THEN RAISE EXCEPTION 'Invalid product transition' USING ERRCODE='23514'; END IF;
+ UPDATE public.products x SET status=CASE WHEN data ? 'status' THEN v.status ELSE x.status END FROM jsonb_populate_record(NULL::public.products,data) v WHERE x.product_id=target RETURNING to_jsonb(x) INTO after_value;
+ WHEN 'patch_categories' THEN kind:='category'; keyid:=target; SELECT to_jsonb(x) INTO before_value FROM public.categories x WHERE category_id=target FOR UPDATE; IF NOT FOUND THEN RAISE EXCEPTION 'Missing entity' USING ERRCODE='P0002'; END IF;
+ UPDATE public.categories x SET parent_id=CASE WHEN data ? 'parent_id' THEN v.parent_id ELSE x.parent_id END,name_en=CASE WHEN data ? 'name_en' THEN v.name_en ELSE x.name_en END,name_zh_tw=CASE WHEN data ? 'name_zh_tw' THEN v.name_zh_tw ELSE x.name_zh_tw END,slug=CASE WHEN data ? 'slug' THEN v.slug ELSE x.slug END,is_active=CASE WHEN data ? 'is_active' THEN v.is_active ELSE x.is_active END FROM jsonb_populate_record(NULL::public.categories,data) v WHERE x.category_id=target RETURNING to_jsonb(x) INTO after_value;
+ WHEN 'create_categories' THEN kind:='category'; INSERT INTO public.categories AS x (parent_id,name_en,name_zh_tw,slug,is_active) SELECT v.parent_id,v.name_en,v.name_zh_tw,v.slug,coalesce(v.is_active,true) FROM jsonb_populate_record(NULL::public.categories,data) v RETURNING x.category_id,to_jsonb(x) INTO keyid,after_value;
+ WHEN 'patch_coupons' THEN kind:='coupon'; keyid:=target; SELECT to_jsonb(x) INTO before_value FROM public.coupons x WHERE coupon_id=target FOR UPDATE; IF NOT FOUND THEN RAISE EXCEPTION 'Missing entity' USING ERRCODE='P0002'; END IF;
+ IF (data - 'reason' - 'is_active') <> '{}'::jsonb OR NOT (data ? 'is_active') THEN RAISE EXCEPTION 'Only coupon activation changes supported' USING ERRCODE='23514'; END IF;
+ IF EXISTS(SELECT 1 FROM public.coupon_redemptions WHERE coupon_id=target) AND (data - 'reason' - 'is_active') <> '{}'::jsonb THEN RAISE EXCEPTION 'Redeemed coupon terms immutable' USING ERRCODE='23514'; END IF;
+ UPDATE public.coupons x SET store_id=CASE WHEN data ? 'store_id' THEN v.store_id ELSE x.store_id END,code=CASE WHEN data ? 'code' THEN v.code ELSE x.code END,discount_type=CASE WHEN data ? 'discount_type' THEN v.discount_type ELSE x.discount_type END,discount_value=CASE WHEN data ? 'discount_value' THEN v.discount_value ELSE x.discount_value END,minimum_amount=CASE WHEN data ? 'minimum_amount' THEN v.minimum_amount ELSE x.minimum_amount END,maximum_discount=CASE WHEN data ? 'maximum_discount' THEN v.maximum_discount ELSE x.maximum_discount END,usage_limit=CASE WHEN data ? 'usage_limit' THEN v.usage_limit ELSE x.usage_limit END,per_user_limit=CASE WHEN data ? 'per_user_limit' THEN v.per_user_limit ELSE x.per_user_limit END,starts_at=CASE WHEN data ? 'starts_at' THEN v.starts_at ELSE x.starts_at END,ends_at=CASE WHEN data ? 'ends_at' THEN v.ends_at ELSE x.ends_at END,is_active=CASE WHEN data ? 'is_active' THEN v.is_active ELSE x.is_active END FROM jsonb_populate_record(NULL::public.coupons,data) v WHERE x.coupon_id=target RETURNING to_jsonb(x) INTO after_value;
+ WHEN 'create_coupons' THEN kind:='coupon'; INSERT INTO public.coupons AS x (store_id,code,discount_type,discount_value,minimum_amount,maximum_discount,usage_limit,per_user_limit,starts_at,ends_at,is_active) SELECT v.store_id,v.code,v.discount_type,v.discount_value,coalesce(v.minimum_amount,0),v.maximum_discount,v.usage_limit,coalesce(v.per_user_limit,1),v.starts_at,v.ends_at,coalesce(v.is_active,true) FROM jsonb_populate_record(NULL::public.coupons,data) v RETURNING x.coupon_id,to_jsonb(x) INTO keyid,after_value;
+ WHEN 'create_exchange_rates' THEN kind:='exchange_rate'; INSERT INTO public.exchange_rates AS x (source_currency,target_currency,rate,effective_at,rate_source) SELECT v.source_currency,v.target_currency,v.rate,v.effective_at,v.rate_source FROM jsonb_populate_record(NULL::public.exchange_rates,data) v RETURNING x.exchange_rate_id,to_jsonb(x) INTO keyid,after_value;
+ ELSE RAISE EXCEPTION 'Unknown operation' USING ERRCODE='23514'; END CASE;
+ INSERT INTO public.audit_logs(actor_id,action,entity_type,entity_id,old_values,new_values) VALUES(actor,operation,kind,keyid::text,before_value,after_value||jsonb_build_object('reason',reason)); RETURN after_value;
+END $$;
+GRANT CREATE ON SCHEMA public TO markethub_admin_owner;
+ALTER FUNCTION public.mh_admin_market(bigint,text,bigint,jsonb,integer,integer) OWNER TO markethub_admin_owner;
+REVOKE CREATE ON SCHEMA public FROM markethub_admin_owner;
+REVOKE ALL ON FUNCTION public.mh_admin_market(bigint,text,bigint,jsonb,integer,integer) FROM PUBLIC,markethub_app,markethub_auth,markethub_report;
+GRANT EXECUTE ON FUNCTION public.mh_admin_market(bigint,text,bigint,jsonb,integer,integer) TO markethub_app;
+REVOKE SELECT(email,full_name,created_at) ON public.users FROM markethub_app;
+COMMIT;

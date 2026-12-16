@@ -1,0 +1,14 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Projects\MarketHub\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Projects\MarketHub\backend
+plugins: anyio-4.16.0
+collecting ... collected 5 items
+
+api_tests/test_administration.py::test_invalid_status[body0] PASSED      [ 20%]
+api_tests/test_administration.py::test_invalid_status[body1] PASSED      [ 40%]
+api_tests/test_administration.py::test_invalid_status[body2] PASSED      [ 60%]
+api_tests/test_administration.py::test_invalid_role PASSED               [ 80%]
+api_tests/test_administration.py::test_reason PASSED                     [100%]
+
+============================== 5 passed in 0.33s ==============================

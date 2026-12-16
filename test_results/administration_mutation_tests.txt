@@ -1,0 +1,23 @@
+BEGIN
+docker : NOTICE:  PASS: Store suspension
+At line:221 char:6
++ '@ | docker exec -i markethub-db psql `
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (NOTICE:  PASS: Store suspension:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+NOTICE:  PASS: Store approval
+NOTICE:  PASS: Product suspension
+NOTICE:  PASS: Product reinstatement to draft
+NOTICE:  PASS: Category creation
+NOTICE:  PASS: Category modification
+NOTICE:  PASS: Child category creation
+NOTICE:  PASS: Category cycle prevented
+NOTICE:  PASS: Coupon creation
+NOTICE:  PASS: Coupon deactivation
+NOTICE:  PASS: Coupon reactivation
+NOTICE:  PASS: Coupon financial terms protected
+NOTICE:  PASS: Exchange rate creation
+NOTICE:  PASS: Eleven administrative audit records
+DO
+ROLLBACK
