@@ -184,3 +184,23 @@ See [Database Recovery Documentation](docs/DATABASE_RECOVERY.md).
 - Live PostgreSQL catalogue lifecycle verification.
 - 28 new catalogue and seller management tests passed.
 - 57 total API tests passed in 2.44 seconds.
+
+## Shopping Cart and Checkout
+
+- Customer shopping cart and address management.
+- Automatic cart creation and default address enforcement.
+- Customer resource ownership validation.
+- Shared pricing engine for checkout previews and purchases.
+- Multi-vendor order splitting.
+- Multi-currency conversion and currency-specific rounding.
+- Coupon validation and redemption.
+- Simulated payments and failure handling.
+- Transactional inventory deductions.
+- Idempotent checkout requests.
+- Customer order item and payment retrieval.
+- 12 new API operations.
+- 25 new cart and checkout tests passed.
+- 82 total API tests passed in 3.49 seconds.
+- 49 database regression tests passed in 1.99 seconds.
+- 4 database security tests passed.
+- Payments are simulated; shipping fees and taxes are excluded.
